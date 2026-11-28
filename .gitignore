@@ -139,3 +139,17 @@ crashlytics-build.properties
 
 # Editor captures
 /[Aa]ssets/[Cc]aptures/
+
+# Internal audit notes & personal IDE settings
+/anti-slop/
+/.vscode/
+
+# Android release signing & secrets (NEVER commit to Git)
+*.keystore
+*.jks
+*.p12
+*.key
+*.pem
+.env
+.env.*
+**/google-services.json
