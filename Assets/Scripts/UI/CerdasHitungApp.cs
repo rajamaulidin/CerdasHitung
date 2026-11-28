@@ -5,6 +5,7 @@ using CerdasHitung.Quiz;
 using CerdasHitung.Visuals;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -17,10 +18,6 @@ namespace CerdasHitung.UI
         Gameplay
     }
 
-    /// <summary>
-    /// Root controller for Cerdas Hitung: manages screen transitions, quiz loop,
-    /// reactive 4-nature character responses, audio, settings, and local save persistence.
-    /// </summary>
     public sealed class CerdasHitungApp : MonoBehaviour
     {
         private SaveDataService _save;
@@ -29,49 +26,48 @@ namespace CerdasHitung.UI
 
         private Canvas _canvas;
         private RectTransform _safeRoot;
-        private Image _fadeOverlay;
+        private UnityEngine.UI.Image _fadeOverlay;
         private ScreenShakeEffect _shakeEffect;
 
-        // Shared Scenery Backdrop
-        private Image _skyBg;
-        private Image _backHill;
-        private Image _groundTop;
-        private Image _groundBot;
+        private UnityEngine.UI.Image _skyBg;
+        private UnityEngine.UI.Image _backHill;
+        private UnityEngine.UI.Image _groundTop;
+        private UnityEngine.UI.Image _groundBot;
 
-        // Screens
         private RectTransform _menuPanel;
+        private UnityEngine.UI.Button _menuPlayBtn;
         private TextMeshProUGUI _menuStarsText;
         private TextMeshProUGUI _menuModeText;
 
         private RectTransform _selectPanel;
-        private readonly Button[] _opButtons = new Button[5];
-        private readonly Image[] _opImages = new Image[5];
+        private readonly UnityEngine.UI.Button[] _opButtons = new UnityEngine.UI.Button[5];
         private readonly TextMeshProUGUI[] _opStarsText = new TextMeshProUGUI[5];
-        private readonly Button[] _diffButtons = new Button[3];
-        private readonly Image[] _diffImages = new Image[3];
-        private Image _startQuizBtnImg;
+        private readonly UnityEngine.UI.Button[] _diffButtons = new UnityEngine.UI.Button[3];
+        private readonly UnityEngine.UI.Image[] _diffImages = new UnityEngine.UI.Image[3];
+        private UnityEngine.UI.Button _startQuizBtn;
+        private UnityEngine.UI.Image _startQuizBtnImg;
         private TextMeshProUGUI _selectStarsText;
 
         private RectTransform _playPanel;
-        private readonly Image[] _heartImages = new Image[3];
+        private readonly UnityEngine.UI.Image[] _heartImages = new UnityEngine.UI.Image[3];
         private TextMeshProUGUI _hudQuestionBadge;
         private TextMeshProUGUI _hudModeBadge;
         private TextMeshProUGUI _hudTimerText;
-        private Image _timerFillImage;
+        private UnityEngine.UI.Image _timerFillImage;
         private TextMeshProUGUI _reactionPillText;
         private GameObject _comboBadgeObj;
         private TextMeshProUGUI _comboBadgeText;
-        private readonly Image[] _questionTileBgs = new Image[5];
+        private readonly UnityEngine.UI.Image[] _questionTileBgs = new UnityEngine.UI.Image[5];
         private readonly TextMeshProUGUI[] _questionTileTexts = new TextMeshProUGUI[5];
-        private readonly Button[] _optionButtons = new Button[4];
-        private readonly Image[] _optionImages = new Image[4];
+        private readonly UnityEngine.UI.Button[] _optionButtons = new UnityEngine.UI.Button[4];
+        private readonly UnityEngine.UI.Image[] _optionImages = new UnityEngine.UI.Image[4];
         private readonly TextMeshProUGUI[] _optionTexts = new TextMeshProUGUI[4];
         private TextMeshProUGUI _feedbackText;
         private NatureCompanionView _companionView;
 
-        // Popups
         private RectTransform _resultPopup;
-        private readonly Image[] _resultStars = new Image[3];
+        private UnityEngine.UI.Button _resultSelectBtn;
+        private readonly UnityEngine.UI.Image[] _resultStars = new UnityEngine.UI.Image[3];
         private TextMeshProUGUI _resultTitle;
         private TextMeshProUGUI _resultSubtitle;
         private TextMeshProUGUI _resultScore;
@@ -79,14 +75,16 @@ namespace CerdasHitung.UI
         private TextMeshProUGUI _resultCombo;
 
         private RectTransform _settingsPopup;
-        private Slider _bgmSlider;
-        private Slider _sfxSlider;
-        private Toggle _relaxedToggle;
+        private UnityEngine.UI.Button _settingsCloseBtn;
+        private UnityEngine.UI.Slider _bgmSlider;
+        private UnityEngine.UI.Slider _sfxSlider;
+        private UnityEngine.UI.Toggle _relaxedToggle;
         private TextMeshProUGUI _relaxedStatusText;
         private TextMeshProUGUI _resetBtnText;
         private bool _confirmingReset;
 
         private RectTransform _pausePopup;
+        private UnityEngine.UI.Button _pauseResumeBtn;
 
         private AppScreen _currentScreen = AppScreen.MainMenu;
         private MathOperation _selectedOp = MathOperation.Add;
@@ -119,7 +117,7 @@ namespace CerdasHitung.UI
 
         private static readonly string[] DiffLabels =
         {
-            "Mudah (1–10)",
+            "Mudah (1-10)",
             "Sedang (Puluhan)",
             "Sulit (Tantangan)"
         };
@@ -173,7 +171,16 @@ namespace CerdasHitung.UI
                 {
                     CloseSettings();
                 }
-                else if (_currentScreen == AppScreen.Gameplay && !_resultPopup.gameObject.activeSelf)
+                else if (_resultPopup.gameObject.activeSelf)
+                {
+                    _resultPopup.gameObject.SetActive(false);
+                    OpenSelectQuiz();
+                }
+                else if (_currentScreen == AppScreen.SelectQuiz)
+                {
+                    BackToMainMenu();
+                }
+                else if (_currentScreen == AppScreen.Gameplay)
                 {
                     TogglePause(!_pausePopup.gameObject.activeSelf);
                 }
@@ -325,6 +332,7 @@ namespace CerdasHitung.UI
             _resultCombo.text = $"{_session.MaxCombo}x";
 
             _resultPopup.gameObject.SetActive(true);
+            SetKeyboardFocus(_resultSelectBtn);
             StartCoroutine(Ease.PunchScale(_resultPopup.GetChild(0), Vector3.one, 1.06f, 0.3f));
         }
 
@@ -335,6 +343,7 @@ namespace CerdasHitung.UI
             _session.SetPaused(show);
             _audio.SetPauseDucking(show);
             _pausePopup.gameObject.SetActive(show);
+            SetKeyboardFocus(show ? _pauseResumeBtn : _optionButtons[0]);
         }
 
         public void OpenSettings()
@@ -348,6 +357,7 @@ namespace CerdasHitung.UI
             _confirmingReset = false;
             _resetBtnText.text = "Reset Progres";
             _settingsPopup.gameObject.SetActive(true);
+            SetKeyboardFocus(_settingsCloseBtn);
         }
 
         public void CloseSettings()
@@ -355,6 +365,7 @@ namespace CerdasHitung.UI
             _audio.PlayClick();
             _settingsPopup.gameObject.SetActive(false);
             RefreshMenuLabels();
+            SetKeyboardFocus(_currentScreen == AppScreen.MainMenu ? _menuPlayBtn : _startQuizBtn);
         }
 
         private void ToggleRelaxedQuick()
@@ -368,6 +379,7 @@ namespace CerdasHitung.UI
         private void OnResetClicked()
         {
             _audio.PlayClick();
+            // Confirm reset in two taps so kids do not wipe progress by accident.
             if (!_confirmingReset)
             {
                 _confirmingReset = true;
@@ -386,8 +398,8 @@ namespace CerdasHitung.UI
             SaveProgressData data = _save.Load();
             _menuStarsText.text = $"Bintang: {_save.GetTotalStars()} / 45";
             _menuModeText.text = data.relaxedMode
-                ? "Mode Waktu: Santai (Tanpa Timer) — klik untuk ubah"
-                : "Mode Waktu: Standar (20 detik/soal) — klik untuk ubah";
+                ? "Mode Waktu: Santai (Tanpa Timer) - ketuk untuk ubah"
+                : "Mode Waktu: Standar (20 detik/soal) - ketuk untuk ubah";
         }
 
         private void RefreshSelectScreen()
@@ -398,7 +410,7 @@ namespace CerdasHitung.UI
             {
                 MathOperation op = Operations[i];
                 bool active = op == _selectedOp;
-                _opButtons[i].transform.localScale = active ? Vector3.one * 1.07f : Vector3.one * 0.96f;
+                _opButtons[i].transform.localScale = active ? Vector3.one * 1.05f : Vector3.one * 0.96f;
                 int opStars = _save.GetBestStars(op, DifficultyLevel.Easy)
                             + _save.GetBestStars(op, DifficultyLevel.Medium)
                             + _save.GetBestStars(op, DifficultyLevel.Hard);
@@ -425,8 +437,8 @@ namespace CerdasHitung.UI
             _feedbackText.text = string.Empty;
 
             Color opColor = NaturePalette.GetOperationColor(_selectedOp);
-            _hudModeBadge.text = $"{OpSymbols[(int)_selectedOp]} {OpNames[(int)_selectedOp]} • {GetDifficultyName(_selectedDiff)}";
-            _hudModeBadge.transform.parent.GetComponent<Image>().color = opColor;
+            _hudModeBadge.text = $"{OpSymbols[(int)_selectedOp]} {OpNames[(int)_selectedOp]} ({GetDifficultyName(_selectedDiff)})";
+            _hudModeBadge.transform.parent.GetComponent<UnityEngine.UI.Image>().color = opColor;
 
             Color[] tileColors =
             {
@@ -519,6 +531,22 @@ namespace CerdasHitung.UI
             {
                 _companionView.gameObject.SetActive(screen == AppScreen.Gameplay);
             }
+
+            Canvas.ForceUpdateCanvases();
+            switch (screen)
+            {
+                case AppScreen.MainMenu: SetKeyboardFocus(_menuPlayBtn); break;
+                case AppScreen.SelectQuiz: SetKeyboardFocus(_startQuizBtn); break;
+                case AppScreen.Gameplay: SetKeyboardFocus(_optionButtons[0]); break;
+            }
+        }
+
+        private static void SetKeyboardFocus(Selectable target)
+        {
+            if (target != null && EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(target.gameObject);
+            }
         }
 
         private void ApplyMainMenuScenery()
@@ -539,7 +567,17 @@ namespace CerdasHitung.UI
             var canvasGo = new GameObject("MainCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.transform.SetParent(transform, false);
             _canvas = canvasGo.GetComponent<Canvas>();
-            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            Camera mainCam = Camera.main;
+            if (mainCam != null)
+            {
+                _canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                _canvas.worldCamera = mainCam;
+                _canvas.planeDistance = 5f;
+            }
+            else
+            {
+                _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            }
             _canvas.sortingOrder = 10;
 
             var scaler = canvasGo.GetComponent<CanvasScaler>();
@@ -547,34 +585,32 @@ namespace CerdasHitung.UI
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            // Full-bleed shakeable scenery root behind SafeArea
             RectTransform bgRoot = UiFactory.CreateStretchPanel("SceneryRoot", canvasGo.transform, Color.clear);
             _shakeEffect = bgRoot.gameObject.AddComponent<ScreenShakeEffect>();
 
-            _skyBg = UiFactory.CreateStretchPanel("Sky", bgRoot, NaturePalette.TreeSky).GetComponent<Image>();
+            _skyBg = UiFactory.CreateStretchPanel("Sky", bgRoot, NaturePalette.TreeSky).GetComponent<UnityEngine.UI.Image>();
 
             RectTransform hillRt = UiFactory.CreatePanel("BackHill", bgRoot, NaturePalette.TreeHill, rounded);
             hillRt.anchorMin = new Vector2(-0.05f, 0f);
             hillRt.anchorMax = new Vector2(1.05f, 0.36f);
             hillRt.offsetMin = Vector2.zero;
             hillRt.offsetMax = Vector2.zero;
-            _backHill = hillRt.GetComponent<Image>();
+            _backHill = hillRt.GetComponent<UnityEngine.UI.Image>();
 
             RectTransform gTopRt = UiFactory.CreatePanel("GroundTop", bgRoot, NaturePalette.TreeGroundTop);
             gTopRt.anchorMin = new Vector2(0f, 0.08f);
             gTopRt.anchorMax = new Vector2(1f, 0.16f);
             gTopRt.offsetMin = Vector2.zero;
             gTopRt.offsetMax = Vector2.zero;
-            _groundTop = gTopRt.GetComponent<Image>();
+            _groundTop = gTopRt.GetComponent<UnityEngine.UI.Image>();
 
             RectTransform gBotRt = UiFactory.CreatePanel("GroundBot", bgRoot, NaturePalette.TreeGroundBot);
             gBotRt.anchorMin = Vector2.zero;
             gBotRt.anchorMax = new Vector2(1f, 0.085f);
             gBotRt.offsetMin = Vector2.zero;
             gBotRt.offsetMax = Vector2.zero;
-            _groundBot = gBotRt.GetComponent<Image>();
+            _groundBot = gBotRt.GetComponent<UnityEngine.UI.Image>();
 
-            // SafeArea container for all interactive UI + right companion
             _safeRoot = UiFactory.CreateStretchPanel("SafeAreaRoot", bgRoot, Color.clear);
             _safeRoot.gameObject.AddComponent<SafeAreaFitter>();
 
@@ -585,7 +621,7 @@ namespace CerdasHitung.UI
             BuildSettingsPopup(rounded);
             BuildPausePopup(rounded);
 
-            _fadeOverlay = UiFactory.CreateStretchPanel("FadeOverlay", canvasGo.transform, Color.clear, null, true).GetComponent<Image>();
+            _fadeOverlay = UiFactory.CreateStretchPanel("FadeOverlay", canvasGo.transform, Color.clear, null, true).GetComponent<UnityEngine.UI.Image>();
             _fadeOverlay.gameObject.SetActive(false);
         }
 
@@ -593,7 +629,6 @@ namespace CerdasHitung.UI
         {
             _menuPanel = UiFactory.CreateStretchPanel("MainMenuPanel", _safeRoot, Color.clear);
 
-            // Top bar
             RectTransform starPill = UiFactory.CreatePanel("StarPill", _menuPanel, NaturePalette.White, rounded);
             starPill.anchorMin = new Vector2(0f, 1f);
             starPill.anchorMax = new Vector2(0f, 1f);
@@ -604,7 +639,7 @@ namespace CerdasHitung.UI
             _menuStarsText.rectTransform.anchorMin = Vector2.zero;
             _menuStarsText.rectTransform.anchorMax = Vector2.one;
 
-            Button settingsBtn = UiFactory.CreateRoundedButton("SettingsBtn", _menuPanel, "Pengaturan", NaturePalette.White, NaturePalette.OpDivDark, NaturePalette.OpDiv, 26f, new Vector2(230f, 64f), out _, out _);
+            UnityEngine.UI.Button settingsBtn = UiFactory.CreateRoundedButton("SettingsBtn", _menuPanel, "Pengaturan", NaturePalette.White, NaturePalette.OpDivDark, NaturePalette.OpDiv, 26f, new Vector2(230f, 64f), out _, out _);
             var sRt = (RectTransform)settingsBtn.transform;
             sRt.anchorMin = new Vector2(1f, 1f);
             sRt.anchorMax = new Vector2(1f, 1f);
@@ -612,33 +647,23 @@ namespace CerdasHitung.UI
             sRt.anchoredPosition = new Vector2(-44f, -34f);
             settingsBtn.onClick.AddListener(OpenSettings);
 
-            // Center title card
             RectTransform titleCard = UiFactory.CreatePanel("TitleCard", _menuPanel, NaturePalette.CardSurface, rounded);
             titleCard.anchoredPosition = new Vector2(0f, 95f);
-            titleCard.sizeDelta = new Vector2(920f, 260f);
+            titleCard.sizeDelta = new Vector2(900f, 240f);
 
-            var badgeRt = UiFactory.CreatePanel("SubBadge", titleCard, NaturePalette.OpMix, rounded);
-            badgeRt.anchoredPosition = new Vector2(0f, 125f);
-            badgeRt.sizeDelta = new Vector2(420f, 48f);
-            var badgeTxt = UiFactory.CreateText("Txt", badgeRt, "KUIS MATEMATIKA INTERAKTIF • SD", 20f, NaturePalette.White);
-            badgeTxt.rectTransform.anchorMin = Vector2.zero;
-            badgeTxt.rectTransform.anchorMax = Vector2.one;
+            TextMeshProUGUI titleTxt = UiFactory.CreateText("GameTitle", titleCard, "CERDAS HITUNG", 82f, NaturePalette.OpSub);
+            titleTxt.rectTransform.anchoredPosition = new Vector2(0f, 36f);
+            titleTxt.rectTransform.sizeDelta = new Vector2(840f, 110f);
 
-            TextMeshProUGUI titleTxt = UiFactory.CreateText("GameTitle", titleCard, "CERDAS HITUNG", 78f, NaturePalette.OpSub);
-            titleTxt.rectTransform.anchoredPosition = new Vector2(0f, 22f);
-            titleTxt.rectTransform.sizeDelta = new Vector2(860f, 110f);
+            TextMeshProUGUI subTxt = UiFactory.CreateText("Subtitle", titleCard, "Kuis Matematika Interaktif SD: jawab tepat agar teman alam tetap tersenyum!", 26f, NaturePalette.InkMuted, FontStyles.Normal);
+            subTxt.rectTransform.anchoredPosition = new Vector2(0f, -54f);
+            subTxt.rectTransform.sizeDelta = new Vector2(800f, 70f);
 
-            TextMeshProUGUI subTxt = UiFactory.CreateText("Subtitle", titleCard, "Jawab soal matematika dengan tepat agar teman-teman alam tetap tersenyum!", 26f, NaturePalette.InkMuted, FontStyles.Normal);
-            subTxt.rectTransform.anchoredPosition = new Vector2(0f, -62f);
-            subTxt.rectTransform.sizeDelta = new Vector2(820f, 70f);
+            _menuPlayBtn = UiFactory.CreateRoundedButton("PlayBtn", _menuPanel, "MULAI BERMAIN", NaturePalette.OpSub, NaturePalette.OpSubDark, NaturePalette.White, 38f, new Vector2(440f, 96f), out _, out _);
+            ((RectTransform)_menuPlayBtn.transform).anchoredPosition = new Vector2(0f, -135f);
+            _menuPlayBtn.onClick.AddListener(OpenSelectQuiz);
 
-            // Play CTA
-            Button playBtn = UiFactory.CreateRoundedButton("PlayBtn", _menuPanel, "▶  MULAI BERMAIN", NaturePalette.OpSub, NaturePalette.OpSubDark, NaturePalette.White, 38f, new Vector2(440f, 96f), out _, out _);
-            ((RectTransform)playBtn.transform).anchoredPosition = new Vector2(0f, -135f);
-            playBtn.onClick.AddListener(OpenSelectQuiz);
-
-            // Quick Mode Pill
-            Button modeBtn = UiFactory.CreateRoundedButton("ModeBtn", _menuPanel, "Mode Waktu", NaturePalette.White, NaturePalette.OpMixDark, NaturePalette.OpMix, 24f, new Vector2(680f, 58f), out _menuModeText, out _);
+            UnityEngine.UI.Button modeBtn = UiFactory.CreateRoundedButton("ModeBtn", _menuPanel, "Mode Waktu", NaturePalette.White, NaturePalette.OpMixDark, NaturePalette.OpMix, 24f, new Vector2(680f, 58f), out _menuModeText, out _);
             var mRt = (RectTransform)modeBtn.transform;
             mRt.anchorMin = new Vector2(0.5f, 0f);
             mRt.anchorMax = new Vector2(0.5f, 0f);
@@ -651,8 +676,7 @@ namespace CerdasHitung.UI
         {
             _selectPanel = UiFactory.CreateStretchPanel("SelectQuizPanel", _safeRoot, Color.clear);
 
-            // Top bar
-            Button backBtn = UiFactory.CreateRoundedButton("BackBtn", _selectPanel, "◀ Kembali", NaturePalette.White, NaturePalette.OpAddDark, NaturePalette.OpAdd, 26f, new Vector2(210f, 64f), out _, out _);
+            UnityEngine.UI.Button backBtn = UiFactory.CreateRoundedButton("BackBtn", _selectPanel, "Kembali", NaturePalette.White, NaturePalette.OpAddDark, NaturePalette.OpAdd, 26f, new Vector2(210f, 64f), out _, out _);
             var bRt = (RectTransform)backBtn.transform;
             bRt.anchorMin = new Vector2(0f, 1f);
             bRt.anchorMax = new Vector2(0f, 1f);
@@ -680,9 +704,21 @@ namespace CerdasHitung.UI
             _selectStarsText.rectTransform.anchorMin = Vector2.zero;
             _selectStarsText.rectTransform.anchorMax = Vector2.one;
 
-            // 5 Rainbow Operation Cards
-            float spacing = 320f;
-            float startX = -2f * spacing;
+            // Responsive HorizontalLayoutGroup so 5 operation cards never clip across aspect ratios.
+            RectTransform cardsRow = UiFactory.CreatePanel("OpCardsRow", _selectPanel, Color.clear);
+            cardsRow.anchorMin = new Vector2(0.04f, 0.27f);
+            cardsRow.anchorMax = new Vector2(0.96f, 0.78f);
+            cardsRow.offsetMin = Vector2.zero;
+            cardsRow.offsetMax = Vector2.zero;
+            HorizontalLayoutGroup cardsLayout = cardsRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            cardsLayout.padding = new RectOffset(12, 12, 12, 12);
+            cardsLayout.spacing = 24f;
+            cardsLayout.childAlignment = TextAnchor.MiddleCenter;
+            cardsLayout.childControlWidth = true;
+            cardsLayout.childControlHeight = true;
+            cardsLayout.childForceExpandWidth = true;
+            cardsLayout.childForceExpandHeight = true;
+
             for (int i = 0; i < 5; i++)
             {
                 int idx = i;
@@ -690,20 +726,29 @@ namespace CerdasHitung.UI
                 Color bg = NaturePalette.GetOperationColor(op);
                 Color dark = NaturePalette.GetOperationShadowColor(op);
 
-                Button btn = UiFactory.CreateRoundedButton($"OpCard_{op}", _selectPanel, string.Empty, bg, dark, NaturePalette.White, 28f, new Vector2(280f, 340f), out _, out Image cardImg);
-                ((RectTransform)btn.transform).anchoredPosition = new Vector2(startX + i * spacing, 30f);
+                UnityEngine.UI.Button btn = UiFactory.CreateRoundedButton($"OpCard_{op}", cardsRow, string.Empty, bg, dark, NaturePalette.White, 28f, new Vector2(260f, 340f), out _, out _);
+                LayoutElement le = btn.gameObject.AddComponent<LayoutElement>();
+                le.minWidth = 140f;
+                le.preferredWidth = 280f;
+                le.flexibleWidth = 1f;
 
-                TextMeshProUGUI sym = UiFactory.CreateText("Symbol", btn.transform, OpSymbols[i], 86f, NaturePalette.White);
-                sym.rectTransform.anchoredPosition = new Vector2(0f, 58f);
-                sym.rectTransform.sizeDelta = new Vector2(240f, 110f);
+                TextMeshProUGUI sym = UiFactory.CreateText("Symbol", btn.transform, OpSymbols[i], 82f, NaturePalette.White);
+                sym.rectTransform.anchorMin = new Vector2(0.05f, 0.45f);
+                sym.rectTransform.anchorMax = new Vector2(0.95f, 0.88f);
+                sym.rectTransform.offsetMin = Vector2.zero;
+                sym.rectTransform.offsetMax = Vector2.zero;
 
-                TextMeshProUGUI nm = UiFactory.CreateText("Name", btn.transform, OpNames[i], 36f, NaturePalette.White);
-                nm.rectTransform.anchoredPosition = new Vector2(0f, -40f);
-                nm.rectTransform.sizeDelta = new Vector2(240f, 52f);
+                TextMeshProUGUI nm = UiFactory.CreateText("Name", btn.transform, OpNames[i], 34f, NaturePalette.White);
+                nm.rectTransform.anchorMin = new Vector2(0.05f, 0.25f);
+                nm.rectTransform.anchorMax = new Vector2(0.95f, 0.46f);
+                nm.rectTransform.offsetMin = Vector2.zero;
+                nm.rectTransform.offsetMax = Vector2.zero;
 
                 TextMeshProUGUI st = UiFactory.CreateText("Stars", btn.transform, "Bintang 0/9", 24f, NaturePalette.GoldStar);
-                st.rectTransform.anchoredPosition = new Vector2(0f, -108f);
-                st.rectTransform.sizeDelta = new Vector2(220f, 44f);
+                st.rectTransform.anchorMin = new Vector2(0.05f, 0.06f);
+                st.rectTransform.anchorMax = new Vector2(0.95f, 0.24f);
+                st.rectTransform.offsetMin = Vector2.zero;
+                st.rectTransform.offsetMax = Vector2.zero;
 
                 btn.onClick.AddListener(() =>
                 {
@@ -713,23 +758,30 @@ namespace CerdasHitung.UI
                 });
 
                 _opButtons[i] = btn;
-                _opImages[i] = cardImg;
                 _opStarsText[i] = st;
             }
 
-            // Bottom Difficulty + Start Bar
             RectTransform bar = UiFactory.CreatePanel("BottomBar", _selectPanel, NaturePalette.CardSurface, rounded, true);
-            bar.anchorMin = new Vector2(0.5f, 0f);
-            bar.anchorMax = new Vector2(0.5f, 0f);
-            bar.pivot = new Vector2(0.5f, 0f);
-            bar.anchoredPosition = new Vector2(0f, 44f);
-            bar.sizeDelta = new Vector2(1560f, 128f);
+            bar.anchorMin = new Vector2(0.04f, 0.04f);
+            bar.anchorMax = new Vector2(0.96f, 0.19f);
+            bar.offsetMin = Vector2.zero;
+            bar.offsetMax = Vector2.zero;
+            HorizontalLayoutGroup barLayout = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            barLayout.padding = new RectOffset(24, 24, 18, 18);
+            barLayout.spacing = 18f;
+            barLayout.childAlignment = TextAnchor.MiddleCenter;
+            barLayout.childControlWidth = true;
+            barLayout.childControlHeight = true;
+            barLayout.childForceExpandWidth = true;
+            barLayout.childForceExpandHeight = true;
 
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
-                Button dBtn = UiFactory.CreateRoundedButton($"Diff_{Difficulties[i]}", bar, DiffLabels[i], NaturePalette.HeartEmpty, NaturePalette.InkMuted, NaturePalette.InkDark, 24f, new Vector2(290f, 76f), out _, out Image dImg);
-                ((RectTransform)dBtn.transform).anchoredPosition = new Vector2(-560f + i * 315f, 0f);
+                UnityEngine.UI.Button dBtn = UiFactory.CreateRoundedButton($"Diff_{Difficulties[i]}", bar, DiffLabels[i], NaturePalette.HeartEmpty, NaturePalette.InkMuted, NaturePalette.InkDark, 24f, new Vector2(260f, 76f), out _, out UnityEngine.UI.Image dImg);
+                LayoutElement dle = dBtn.gameObject.AddComponent<LayoutElement>();
+                dle.minWidth = 140f;
+                dle.flexibleWidth = 1f;
                 dBtn.onClick.AddListener(() =>
                 {
                     _audio.PlayClick();
@@ -740,17 +792,18 @@ namespace CerdasHitung.UI
                 _diffImages[i] = dImg;
             }
 
-            Button startBtn = UiFactory.CreateRoundedButton("StartQuizBtn", bar, "▶  MULAI KUIS!", NaturePalette.OpAdd, NaturePalette.OpAddDark, NaturePalette.White, 32f, new Vector2(360f, 84f), out _, out _startQuizBtnImg);
-            ((RectTransform)startBtn.transform).anchoredPosition = new Vector2(540f, 0f);
-            startBtn.onClick.AddListener(StartNewQuiz);
+            _startQuizBtn = UiFactory.CreateRoundedButton("StartQuizBtn", bar, "MULAI KUIS!", NaturePalette.OpAdd, NaturePalette.OpAddDark, NaturePalette.White, 32f, new Vector2(340f, 84f), out _, out _startQuizBtnImg);
+            LayoutElement startLe = _startQuizBtn.gameObject.AddComponent<LayoutElement>();
+            startLe.minWidth = 180f;
+            startLe.flexibleWidth = 1.35f;
+            _startQuizBtn.onClick.AddListener(StartNewQuiz);
         }
 
         private void BuildGameplay(Sprite rounded, Sprite heart, Sprite rainbow)
         {
             _playPanel = UiFactory.CreateStretchPanel("GameplayPanel", _safeRoot, Color.clear);
 
-            // Top HUD
-            Button pauseBtn = UiFactory.CreateRoundedButton("PauseBtn", _playPanel, "⏸", NaturePalette.White, NaturePalette.InkMuted, NaturePalette.InkDark, 30f, new Vector2(76f, 68f), out _, out _);
+            UnityEngine.UI.Button pauseBtn = UiFactory.CreateRoundedButton("PauseBtn", _playPanel, "||", NaturePalette.White, NaturePalette.InkMuted, NaturePalette.InkDark, 30f, new Vector2(76f, 68f), out _, out _);
             var pRt = (RectTransform)pauseBtn.transform;
             pRt.anchorMin = new Vector2(0f, 1f);
             pRt.anchorMax = new Vector2(0f, 1f);
@@ -769,7 +822,7 @@ namespace CerdasHitung.UI
                 RectTransform h = UiFactory.CreatePanel($"Heart_{i}", heartsPill, NaturePalette.HeartRed, heart);
                 h.anchoredPosition = new Vector2(-54f + i * 54f, 0f);
                 h.sizeDelta = new Vector2(42f, 42f);
-                _heartImages[i] = h.GetComponent<Image>();
+                _heartImages[i] = h.GetComponent<UnityEngine.UI.Image>();
             }
 
             RectTransform qBadge = UiFactory.CreatePanel("QBadge", _playPanel, NaturePalette.OpSub, rounded);
@@ -788,7 +841,7 @@ namespace CerdasHitung.UI
             modeBadge.pivot = new Vector2(1f, 1f);
             modeBadge.anchoredPosition = new Vector2(-240f, -26f);
             modeBadge.sizeDelta = new Vector2(380f, 68f);
-            _hudModeBadge = UiFactory.CreateText("Txt", modeBadge, "+ Tambah • Mudah", 26f, NaturePalette.White);
+            _hudModeBadge = UiFactory.CreateText("Txt", modeBadge, "+ Tambah (Mudah)", 26f, NaturePalette.White);
             _hudModeBadge.rectTransform.anchorMin = Vector2.zero;
             _hudModeBadge.rectTransform.anchorMax = Vector2.one;
 
@@ -802,7 +855,6 @@ namespace CerdasHitung.UI
             _hudTimerText.rectTransform.anchorMin = Vector2.zero;
             _hudTimerText.rectTransform.anchorMax = Vector2.one;
 
-            // Rainbow Timer Bar
             RectTransform barBg = UiFactory.CreatePanel("TimerBarBg", _playPanel, new Color(1f, 1f, 1f, 0.7f), rounded);
             barBg.anchorMin = new Vector2(0f, 1f);
             barBg.anchorMax = new Vector2(1f, 1f);
@@ -811,93 +863,124 @@ namespace CerdasHitung.UI
             barBg.offsetMax = new Vector2(-38f, -104f);
 
             RectTransform barFill = UiFactory.CreateStretchPanel("TimerBarFill", barBg, NaturePalette.White, rainbow);
-            _timerFillImage = barFill.GetComponent<Image>();
-            _timerFillImage.type = Image.Type.Filled;
-            _timerFillImage.fillMethod = Image.FillMethod.Horizontal;
-            _timerFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            _timerFillImage = barFill.GetComponent<UnityEngine.UI.Image>();
+            _timerFillImage.type = UnityEngine.UI.Image.Type.Filled;
+            _timerFillImage.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            _timerFillImage.fillOrigin = (int)UnityEngine.UI.Image.OriginHorizontal.Left;
 
-            // LEFT-CENTER QUIZ ZONE (~58% width)
+            // Left-center quiz zone uses auto-layout so tiles and 2x2 options never spill into the companion zone.
             RectTransform leftZone = UiFactory.CreatePanel("LeftQuizZone", _playPanel, Color.clear);
-            leftZone.anchorMin = new Vector2(0f, 0f);
+            leftZone.anchorMin = new Vector2(0f, 0.03f);
             leftZone.anchorMax = new Vector2(0.58f, 0.84f);
-            leftZone.offsetMin = new Vector2(44f, 44f);
-            leftZone.offsetMax = new Vector2(-12f, -12f);
+            leftZone.offsetMin = new Vector2(38f, 16f);
+            leftZone.offsetMax = new Vector2(-12f, -8f);
+            VerticalLayoutGroup leftLayout = leftZone.gameObject.AddComponent<VerticalLayoutGroup>();
+            leftLayout.padding = new RectOffset(8, 8, 8, 8);
+            leftLayout.spacing = 20f;
+            leftLayout.childAlignment = TextAnchor.MiddleLeft;
+            leftLayout.childControlWidth = true;
+            leftLayout.childControlHeight = true;
+            leftLayout.childForceExpandWidth = true;
+            leftLayout.childForceExpandHeight = false;
 
-            // Reaction Pill + Combo Badge
-            RectTransform reactPill = UiFactory.CreatePanel("ReactionPill", leftZone, NaturePalette.White, rounded);
-            reactPill.anchorMin = new Vector2(0f, 0.5f);
-            reactPill.anchorMax = new Vector2(0f, 0.5f);
-            reactPill.pivot = new Vector2(0f, 0.5f);
-            reactPill.anchoredPosition = new Vector2(16f, 230f);
-            reactPill.sizeDelta = new Vector2(620f, 58f);
+            RectTransform statusRow = UiFactory.CreatePanel("StatusRow", leftZone, Color.clear);
+            LayoutElement statusLe = statusRow.gameObject.AddComponent<LayoutElement>();
+            statusLe.preferredHeight = 58f;
+            HorizontalLayoutGroup statusLayout = statusRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            statusLayout.spacing = 16f;
+            statusLayout.childControlWidth = true;
+            statusLayout.childControlHeight = true;
+            statusLayout.childForceExpandWidth = false;
+            statusLayout.childForceExpandHeight = true;
+
+            RectTransform reactPill = UiFactory.CreatePanel("ReactionPill", statusRow, NaturePalette.White, rounded);
+            LayoutElement reactLe = reactPill.gameObject.AddComponent<LayoutElement>();
+            reactLe.flexibleWidth = 1f;
+            reactLe.minWidth = 240f;
             _reactionPillText = UiFactory.CreateText("Txt", reactPill, "Gunung Merapi memperhatikanmu!", 24f, NaturePalette.InkDark, FontStyles.Bold, TextAlignmentOptions.Left);
             _reactionPillText.rectTransform.anchorMin = Vector2.zero;
             _reactionPillText.rectTransform.anchorMax = Vector2.one;
             _reactionPillText.rectTransform.offsetMin = new Vector2(22f, 0f);
             _reactionPillText.rectTransform.offsetMax = new Vector2(-16f, 0f);
 
-            RectTransform comboPill = UiFactory.CreatePanel("ComboBadge", leftZone, NaturePalette.MediumAmber, rounded);
-            comboPill.anchorMin = new Vector2(0f, 0.5f);
-            comboPill.anchorMax = new Vector2(0f, 0.5f);
-            comboPill.pivot = new Vector2(0f, 0.5f);
-            comboPill.anchoredPosition = new Vector2(656f, 230f);
-            comboPill.sizeDelta = new Vector2(210f, 58f);
+            RectTransform comboPill = UiFactory.CreatePanel("ComboBadge", statusRow, NaturePalette.MediumAmber, rounded);
+            LayoutElement comboLe = comboPill.gameObject.AddComponent<LayoutElement>();
+            comboLe.minWidth = 180f;
+            comboLe.preferredWidth = 200f;
             _comboBadgeText = UiFactory.CreateText("Txt", comboPill, "Combo x2!", 25f, NaturePalette.White);
             _comboBadgeText.rectTransform.anchorMin = Vector2.zero;
             _comboBadgeText.rectTransform.anchorMax = Vector2.one;
             _comboBadgeObj = comboPill.gameObject;
             _comboBadgeObj.SetActive(false);
 
-            // 5 Question Block Tiles
+            RectTransform tilesRow = UiFactory.CreatePanel("QuestionTilesRow", leftZone, Color.clear);
+            LayoutElement tilesLe = tilesRow.gameObject.AddComponent<LayoutElement>();
+            tilesLe.preferredHeight = 132f;
+            HorizontalLayoutGroup tilesLayout = tilesRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            tilesLayout.spacing = 16f;
+            tilesLayout.childControlWidth = true;
+            tilesLayout.childControlHeight = true;
+            tilesLayout.childForceExpandWidth = true;
+            tilesLayout.childForceExpandHeight = true;
+
             for (int i = 0; i < 5; i++)
             {
-                RectTransform tile = UiFactory.CreatePanel($"QTile_{i}", leftZone, NaturePalette.OpMul, rounded);
-                tile.anchorMin = new Vector2(0f, 0.5f);
-                tile.anchorMax = new Vector2(0f, 0.5f);
-                tile.pivot = new Vector2(0f, 0.5f);
-                tile.anchoredPosition = new Vector2(16f + i * 172f, 108f);
-                tile.sizeDelta = new Vector2(150f, 130f);
-                _questionTileBgs[i] = tile.GetComponent<Image>();
+                RectTransform tile = UiFactory.CreatePanel($"QTile_{i}", tilesRow, NaturePalette.OpMul, rounded);
+                LayoutElement tileLe = tile.gameObject.AddComponent<LayoutElement>();
+                tileLe.minWidth = 72f;
+                tileLe.flexibleWidth = 1f;
+                _questionTileBgs[i] = tile.GetComponent<UnityEngine.UI.Image>();
                 _questionTileTexts[i] = UiFactory.CreateText("Txt", tile, "?", 58f, NaturePalette.White);
                 _questionTileTexts[i].rectTransform.anchorMin = Vector2.zero;
                 _questionTileTexts[i].rectTransform.anchorMax = Vector2.one;
             }
 
-            // 2x2 Large Answer Option Buttons
-            for (int i = 0; i < 4; i++)
-            {
-                int idx = i;
-                int col = i % 2;
-                int row = i / 2;
-                Button optBtn = UiFactory.CreateRoundedButton(
-                    $"Option_{i}",
-                    leftZone,
-                    "A. 0",
-                    NaturePalette.OpMul,
-                    NaturePalette.InkDark,
-                    NaturePalette.White,
-                    42f,
-                    new Vector2(410f, 128f),
-                    out _optionTexts[i],
-                    out _optionImages[i]);
+            RectTransform optionsGrid = UiFactory.CreatePanel("OptionsGrid", leftZone, Color.clear);
+            LayoutElement gridLe = optionsGrid.gameObject.AddComponent<LayoutElement>();
+            gridLe.preferredHeight = 280f;
+            VerticalLayoutGroup gridLayout = optionsGrid.gameObject.AddComponent<VerticalLayoutGroup>();
+            gridLayout.spacing = 18f;
+            gridLayout.childControlWidth = true;
+            gridLayout.childControlHeight = true;
+            gridLayout.childForceExpandWidth = true;
+            gridLayout.childForceExpandHeight = true;
 
-                var ort = (RectTransform)optBtn.transform;
-                ort.anchorMin = new Vector2(0f, 0.5f);
-                ort.anchorMax = new Vector2(0f, 0.5f);
-                ort.pivot = new Vector2(0f, 0.5f);
-                ort.anchoredPosition = new Vector2(16f + col * 438f, -68f - row * 156f);
-                optBtn.onClick.AddListener(() => SubmitOptionByIndex(idx));
-                _optionButtons[i] = optBtn;
+            for (int row = 0; row < 2; row++)
+            {
+                RectTransform rowPanel = UiFactory.CreatePanel($"OptionsRow_{row}", optionsGrid, Color.clear);
+                HorizontalLayoutGroup rowLayout = rowPanel.gameObject.AddComponent<HorizontalLayoutGroup>();
+                rowLayout.spacing = 22f;
+                rowLayout.childControlWidth = true;
+                rowLayout.childControlHeight = true;
+                rowLayout.childForceExpandWidth = true;
+                rowLayout.childForceExpandHeight = true;
+
+                for (int col = 0; col < 2; col++)
+                {
+                    int idx = row * 2 + col;
+                    UnityEngine.UI.Button optBtn = UiFactory.CreateRoundedButton(
+                        $"Option_{idx}",
+                        rowPanel,
+                        "A. 0",
+                        NaturePalette.OpMul,
+                        NaturePalette.InkDark,
+                        NaturePalette.White,
+                        42f,
+                        new Vector2(360f, 128f),
+                        out _optionTexts[idx],
+                        out _optionImages[idx]);
+                    LayoutElement optLe = optBtn.gameObject.AddComponent<LayoutElement>();
+                    optLe.minWidth = 140f;
+                    optLe.flexibleWidth = 1f;
+                    optBtn.onClick.AddListener(() => SubmitOptionByIndex(idx));
+                    _optionButtons[idx] = optBtn;
+                }
             }
 
             _feedbackText = UiFactory.CreateText("FeedbackText", leftZone, string.Empty, 28f, NaturePalette.InkDark, FontStyles.Bold, TextAlignmentOptions.Left);
-            _feedbackText.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-            _feedbackText.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            _feedbackText.rectTransform.pivot = new Vector2(0f, 0.5f);
-            _feedbackText.rectTransform.anchoredPosition = new Vector2(16f, -316f);
-            _feedbackText.rectTransform.sizeDelta = new Vector2(840f, 50f);
+            LayoutElement fbLe = _feedbackText.gameObject.AddComponent<LayoutElement>();
+            fbLe.preferredHeight = 46f;
 
-            // RIGHT REACTIVE NATURE COMPANION ZONE (~42% width)
             RectTransform rightZone = UiFactory.CreatePanel("RightCompanionZone", _playPanel, Color.clear);
             rightZone.anchorMin = new Vector2(0.58f, 0.08f);
             rightZone.anchorMax = new Vector2(1f, 0.82f);
@@ -926,7 +1009,7 @@ namespace CerdasHitung.UI
                 RectTransform st = UiFactory.CreatePanel($"Star_{i}", card, NaturePalette.GoldStar, star);
                 st.anchoredPosition = new Vector2(-110f + i * 110f, 200f);
                 st.sizeDelta = new Vector2(86f, 86f);
-                _resultStars[i] = st.GetComponent<Image>();
+                _resultStars[i] = st.GetComponent<UnityEngine.UI.Image>();
             }
 
             _resultTitle = UiFactory.CreateText("Title", card, "Luar Biasa!", 52f, NaturePalette.OpSub);
@@ -945,13 +1028,13 @@ namespace CerdasHitung.UI
             _resultCorrect = CreateStatColumn(statsBox, "Benar", 0f);
             _resultCombo = CreateStatColumn(statsBox, "Combo Max", 210f);
 
-            Button retryBtn = UiFactory.CreateRoundedButton("RetryBtn", card, "↻  Ulangi", NaturePalette.OpDiv, NaturePalette.OpDivDark, NaturePalette.White, 28f, new Vector2(300f, 84f), out _, out _);
+            UnityEngine.UI.Button retryBtn = UiFactory.CreateRoundedButton("RetryBtn", card, "Ulangi", NaturePalette.OpDiv, NaturePalette.OpDivDark, NaturePalette.White, 28f, new Vector2(300f, 84f), out _, out _);
             ((RectTransform)retryBtn.transform).anchoredPosition = new Vector2(-170f, -205f);
             retryBtn.onClick.AddListener(StartNewQuiz);
 
-            Button selectBtn = UiFactory.CreateRoundedButton("SelectBtn", card, "Pilih Kuis Lain", NaturePalette.OpMul, NaturePalette.OpMulDark, NaturePalette.White, 28f, new Vector2(300f, 84f), out _, out _);
-            ((RectTransform)selectBtn.transform).anchoredPosition = new Vector2(170f, -205f);
-            selectBtn.onClick.AddListener(() =>
+            _resultSelectBtn = UiFactory.CreateRoundedButton("SelectBtn", card, "Pilih Kuis Lain", NaturePalette.OpMul, NaturePalette.OpMulDark, NaturePalette.White, 28f, new Vector2(300f, 84f), out _, out _);
+            ((RectTransform)_resultSelectBtn.transform).anchoredPosition = new Vector2(170f, -205f);
+            _resultSelectBtn.onClick.AddListener(() =>
             {
                 _resultPopup.gameObject.SetActive(false);
                 OpenSelectQuiz();
@@ -1004,8 +1087,7 @@ namespace CerdasHitung.UI
                 _save.SetAudioSettings(_bgmSlider.value, v);
             });
 
-            // Mode Santai toggle button row
-            var toggleGo = new GameObject("RelaxedToggle", typeof(RectTransform), typeof(Toggle));
+            var toggleGo = new GameObject("RelaxedToggle", typeof(RectTransform), typeof(UnityEngine.UI.Toggle));
             toggleGo.transform.SetParent(card, false);
             var tRt = (RectTransform)toggleGo.transform;
             tRt.anchoredPosition = new Vector2(0f, -55f);
@@ -1014,8 +1096,8 @@ namespace CerdasHitung.UI
             _relaxedStatusText = UiFactory.CreateText("Txt", tBg, "Mode Santai: NONAKTIF", 26f, NaturePalette.InkDark);
             _relaxedStatusText.rectTransform.anchorMin = Vector2.zero;
             _relaxedStatusText.rectTransform.anchorMax = Vector2.one;
-            _relaxedToggle = toggleGo.GetComponent<Toggle>();
-            _relaxedToggle.targetGraphic = tBg.GetComponent<Image>();
+            _relaxedToggle = toggleGo.GetComponent<UnityEngine.UI.Toggle>();
+            _relaxedToggle.targetGraphic = tBg.GetComponent<UnityEngine.UI.Image>();
             _relaxedToggle.onValueChanged.AddListener(isOn =>
             {
                 _audio.PlayClick();
@@ -1023,13 +1105,13 @@ namespace CerdasHitung.UI
                 _relaxedStatusText.text = isOn ? "Mode Santai: AKTIF" : "Mode Santai: NONAKTIF";
             });
 
-            Button resetBtn = UiFactory.CreateRoundedButton("ResetBtn", card, "Reset Progres", NaturePalette.OpAdd, NaturePalette.OpAddDark, NaturePalette.White, 24f, new Vector2(260f, 70f), out _resetBtnText, out _);
+            UnityEngine.UI.Button resetBtn = UiFactory.CreateRoundedButton("ResetBtn", card, "Reset Progres", NaturePalette.OpAdd, NaturePalette.OpAddDark, NaturePalette.White, 24f, new Vector2(260f, 70f), out _resetBtnText, out _);
             ((RectTransform)resetBtn.transform).anchoredPosition = new Vector2(-150f, -175f);
             resetBtn.onClick.AddListener(OnResetClicked);
 
-            Button closeBtn = UiFactory.CreateRoundedButton("CloseBtn", card, "Simpan", NaturePalette.OpMul, NaturePalette.OpMulDark, NaturePalette.White, 26f, new Vector2(240f, 70f), out _, out _);
-            ((RectTransform)closeBtn.transform).anchoredPosition = new Vector2(160f, -175f);
-            closeBtn.onClick.AddListener(CloseSettings);
+            _settingsCloseBtn = UiFactory.CreateRoundedButton("CloseBtn", card, "Simpan", NaturePalette.OpMul, NaturePalette.OpMulDark, NaturePalette.White, 26f, new Vector2(240f, 70f), out _, out _);
+            ((RectTransform)_settingsCloseBtn.transform).anchoredPosition = new Vector2(160f, -175f);
+            _settingsCloseBtn.onClick.AddListener(CloseSettings);
 
             _settingsPopup.gameObject.SetActive(false);
         }
@@ -1044,15 +1126,15 @@ namespace CerdasHitung.UI
             title.rectTransform.anchoredPosition = new Vector2(0f, 155f);
             title.rectTransform.sizeDelta = new Vector2(460f, 60f);
 
-            Button resumeBtn = UiFactory.CreateRoundedButton("ResumeBtn", card, "▶  Lanjutkan", NaturePalette.OpMul, NaturePalette.OpMulDark, NaturePalette.White, 28f, new Vector2(360f, 76f), out _, out _);
-            ((RectTransform)resumeBtn.transform).anchoredPosition = new Vector2(0f, 55f);
-            resumeBtn.onClick.AddListener(() => TogglePause(false));
+            _pauseResumeBtn = UiFactory.CreateRoundedButton("ResumeBtn", card, "Lanjutkan", NaturePalette.OpMul, NaturePalette.OpMulDark, NaturePalette.White, 28f, new Vector2(360f, 76f), out _, out _);
+            ((RectTransform)_pauseResumeBtn.transform).anchoredPosition = new Vector2(0f, 55f);
+            _pauseResumeBtn.onClick.AddListener(() => TogglePause(false));
 
-            Button restartBtn = UiFactory.CreateRoundedButton("RestartBtn", card, "↻  Ulangi Stage", NaturePalette.OpDiv, NaturePalette.OpDivDark, NaturePalette.White, 28f, new Vector2(360f, 76f), out _, out _);
+            UnityEngine.UI.Button restartBtn = UiFactory.CreateRoundedButton("RestartBtn", card, "Ulangi Stage", NaturePalette.OpDiv, NaturePalette.OpDivDark, NaturePalette.White, 28f, new Vector2(360f, 76f), out _, out _);
             ((RectTransform)restartBtn.transform).anchoredPosition = new Vector2(0f, -45f);
             restartBtn.onClick.AddListener(StartNewQuiz);
 
-            Button exitBtn = UiFactory.CreateRoundedButton("ExitBtn", card, "◀  Pilih Kuis Lain", NaturePalette.OpSub, NaturePalette.OpSubDark, NaturePalette.White, 28f, new Vector2(360f, 76f), out _, out _);
+            UnityEngine.UI.Button exitBtn = UiFactory.CreateRoundedButton("ExitBtn", card, "Pilih Kuis Lain", NaturePalette.OpSub, NaturePalette.OpSubDark, NaturePalette.White, 28f, new Vector2(360f, 76f), out _, out _);
             ((RectTransform)exitBtn.transform).anchoredPosition = new Vector2(0f, -145f);
             exitBtn.onClick.AddListener(() =>
             {

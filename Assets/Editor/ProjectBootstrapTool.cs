@@ -87,7 +87,6 @@ namespace CerdasHitung.Editor
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // 1. Main Camera (Orthographic 2D + URP PostProcessing)
             var camGo = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData));
             camGo.tag = "MainCamera";
             var cam = camGo.GetComponent<Camera>();
@@ -99,14 +98,13 @@ namespace CerdasHitung.Editor
             var uac = camGo.GetComponent<UniversalAdditionalCameraData>();
             uac.renderPostProcessing = true;
 
-            // 2. Global Light 2D (prevents Sprite-Lit black rendering in URP 2D)
+            // Global Light 2D prevents Sprite-Lit black rendering in URP 2D.
             var lightGo = new GameObject("Global Light 2D", typeof(Light2D));
             var light2D = lightGo.GetComponent<Light2D>();
             light2D.lightType = Light2D.LightType.Global;
             light2D.intensity = 1f;
             light2D.color = Color.white;
 
-            // 3. Global Volume
             var volGo = new GameObject("Global Volume", typeof(Volume));
             var vol = volGo.GetComponent<Volume>();
             vol.isGlobal = true;
@@ -118,11 +116,8 @@ namespace CerdasHitung.Editor
             }
             vol.sharedProfile = profile;
 
-            // 4. EventSystem with InputSystemUIInputModule
-            var esGo = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-
-            // 5. App Root
-            var appGo = new GameObject("CerdasHitungApp", typeof(CerdasHitungApp));
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            new GameObject("CerdasHitungApp", typeof(CerdasHitungApp));
 
             Directory.CreateDirectory(Path.GetDirectoryName(MainScenePath) ?? "Assets/Scenes");
             EditorSceneManager.SaveScene(scene, MainScenePath);

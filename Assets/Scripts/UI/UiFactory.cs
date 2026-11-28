@@ -73,7 +73,6 @@ namespace CerdasHitung.UI
             var rt = (RectTransform)root.transform;
             rt.sizeDelta = size;
 
-            // Bottom 3D lip shadow
             var lipGo = new GameObject("Lip", typeof(RectTransform), typeof(Image));
             lipGo.transform.SetParent(root.transform, false);
             var lipImg = lipGo.GetComponent<Image>();
@@ -87,7 +86,6 @@ namespace CerdasHitung.UI
             lipRt.offsetMin = new Vector2(0f, -8f);
             lipRt.offsetMax = new Vector2(0f, -4f);
 
-            // Top face
             var faceGo = new GameObject("Face", typeof(RectTransform), typeof(Image));
             faceGo.transform.SetParent(root.transform, false);
             bgImage = faceGo.GetComponent<Image>();
@@ -101,7 +99,6 @@ namespace CerdasHitung.UI
             faceRt.offsetMin = Vector2.zero;
             faceRt.offsetMax = Vector2.zero;
 
-            // Invisible hit target on root image
             var hitImg = root.GetComponent<Image>();
             hitImg.color = new Color(1f, 1f, 1f, 0.001f);
             hitImg.raycastTarget = true;
@@ -115,6 +112,12 @@ namespace CerdasHitung.UI
 
             var btn = root.GetComponent<Button>();
             btn.targetGraphic = bgImage;
+            ColorBlock cb = btn.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(0.95f, 0.95f, 0.95f, 1f);
+            cb.selectedColor = new Color(0.92f, 0.96f, 1f, 1f);
+            cb.pressedColor = new Color(0.84f, 0.84f, 0.84f, 1f);
+            btn.colors = cb;
             return btn;
         }
 

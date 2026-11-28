@@ -329,11 +329,9 @@ namespace CerdasHitung.Visuals
             CreateImage("JetC", _volcanoLavaParticlesRoot, rounded, NaturePalette.GoldStar, new Vector2(26, 115), new Vector2(0, 180));
             CreateImage("JetR", _volcanoLavaParticlesRoot, rounded, NaturePalette.OpAdd, new Vector2(28, 95), new Vector2(42, 165)).localRotation = Quaternion.Euler(0, 0, -24);
 
-            // Little cute arms
             CreateImage("ArmL", rt, rounded, NaturePalette.VolcanoBody, new Vector2(56, 18), new Vector2(-120, -10)).localRotation = Quaternion.Euler(0, 0, 32);
             CreateImage("ArmR", rt, rounded, NaturePalette.VolcanoBody, new Vector2(56, 18), new Vector2(120, -10)).localRotation = Quaternion.Euler(0, 0, -32);
 
-            // Volcano Cone + Lava Cap + Crater
             CreateImage("Body", rt, trap, NaturePalette.VolcanoBody, new Vector2(320, 280), new Vector2(0, -30));
             CreateImage("LavaCap", rt, rounded, NaturePalette.VolcanoLava, new Vector2(180, 62), new Vector2(0, 96));
             CreateImage("LavaDripL", rt, rounded, NaturePalette.VolcanoLava, new Vector2(24, 52), new Vector2(-56, 62));
@@ -348,21 +346,17 @@ namespace CerdasHitung.Visuals
             _treeRoot = CreateContainer("Char_Tree", _characterRoot);
             RectTransform rt = (RectTransform)_treeRoot.transform;
 
-            // Trunk & branches
             CreateImage("Trunk", rt, rounded, NaturePalette.TreeTrunk, new Vector2(26, 125), new Vector2(0, -125));
             CreateImage("BranchL", rt, rounded, NaturePalette.TreeTrunk, new Vector2(16, 60), new Vector2(-26, -86)).localRotation = Quaternion.Euler(0, 0, 42);
             CreateImage("BranchR", rt, rounded, NaturePalette.TreeTrunk, new Vector2(16, 60), new Vector2(26, -86)).localRotation = Quaternion.Euler(0, 0, -42);
 
-            // Cute arms
             CreateImage("ArmL", rt, rounded, NaturePalette.TreeLeaf, new Vector2(55, 18), new Vector2(-95, 10)).localRotation = Quaternion.Euler(0, 0, -25);
             CreateImage("ArmR", rt, rounded, NaturePalette.TreeLeaf, new Vector2(55, 18), new Vector2(95, 10)).localRotation = Quaternion.Euler(0, 0, 25);
 
-            // Tall cute canopy + cute hat (inspired by reference image!)
             CreateImage("Canopy", rt, rounded, NaturePalette.TreeLeaf, new Vector2(156, 265), new Vector2(0, 32));
             CreateImage("HatBrim", rt, rounded, NaturePalette.InkDark, new Vector2(76, 16), new Vector2(0, 168));
             CreateImage("HatTop", rt, rounded, NaturePalette.OpSub, new Vector2(44, 28), new Vector2(0, 184));
 
-            // Storm cloud + lightning FX
             _treeLightningFx = CreateContainer("TreeLightning", rt);
             RectTransform lrt = (RectTransform)_treeLightningFx.transform;
             CreateImage("CloudA", lrt, circle, NaturePalette.StormCloud, new Vector2(88, 62), new Vector2(-36, 215));
@@ -418,7 +412,6 @@ namespace CerdasHitung.Visuals
             Sprite smile = ProceduralSpriteFactory.GetSmileArc(96, 48, false);
             Sprite frown = ProceduralSpriteFactory.GetSmileArc(96, 48, true);
 
-            // Normal
             normal = CreateContainer("Face_Normal", parent);
             RectTransform nrt = (RectTransform)normal.transform;
             nrt.anchoredPosition = offset;
@@ -428,7 +421,6 @@ namespace CerdasHitung.Visuals
             CreateImage("CheekR", nrt, circle, NaturePalette.CheekPink, new Vector2(22, 16), new Vector2(50, -4));
             CreateImage("Smile", nrt, smile, NaturePalette.InkDark, new Vector2(38, 22), new Vector2(0, -6));
 
-            // Happy
             happy = CreateContainer("Face_Happy", parent);
             RectTransform hrt = (RectTransform)happy.transform;
             hrt.anchoredPosition = offset;
@@ -438,7 +430,6 @@ namespace CerdasHitung.Visuals
             CreateImage("CheekR", hrt, circle, NaturePalette.CheekPink, new Vector2(26, 18), new Vector2(52, -4));
             CreateImage("BigSmile", hrt, smile, NaturePalette.InkDark, new Vector2(48, 28), new Vector2(0, -8));
 
-            // React / Angry / Shock
             react = CreateContainer("Face_React", parent);
             RectTransform rrt = (RectTransform)react.transform;
             rrt.anchoredPosition = offset;

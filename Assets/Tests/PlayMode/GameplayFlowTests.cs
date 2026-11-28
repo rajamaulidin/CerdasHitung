@@ -2,7 +2,6 @@ using System.Collections;
 using CerdasHitung.Core;
 using CerdasHitung.Quiz;
 using CerdasHitung.UI;
-using CerdasHitung.Visuals;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -22,12 +21,16 @@ namespace CerdasHitung.Tests.PlayMode
             Assert.NotNull(AudioManager.Instance);
             Assert.Greater(AudioManager.Instance.BgmVolume, 0f);
 
-            // Navigate to SelectQuiz
             app.OpenSelectQuiz();
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.AreEqual(AppScreen.SelectQuiz, app.CurrentScreen);
 
-            // Start quiz
+            Canvas.ForceUpdateCanvases();
+            RectTransform opCard = (RectTransform)appGo.transform.Find("MainCanvas/SceneryRoot/SafeAreaRoot/SelectQuizPanel/OpCardsRow/OpCard_Add");
+            Assert.NotNull(opCard);
+            Assert.Greater(opCard.rect.width, 0f);
+            Assert.Greater(opCard.rect.height, 0f);
+
             app.StartNewQuiz();
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.AreEqual(AppScreen.Gameplay, app.CurrentScreen);
@@ -35,7 +38,12 @@ namespace CerdasHitung.Tests.PlayMode
             Assert.AreEqual(QuizState.Playing, app.ActiveSession.State);
             Assert.AreEqual(3, app.ActiveSession.Lives);
 
-            // Submit 1 wrong answer -> triggers disaster reaction and reduces life
+            Canvas.ForceUpdateCanvases();
+            RectTransform optBtn = (RectTransform)appGo.transform.Find("MainCanvas/SceneryRoot/SafeAreaRoot/GameplayPanel/LeftQuizZone/OptionsGrid/OptionsRow_0/Option_0");
+            Assert.NotNull(optBtn);
+            Assert.Greater(optBtn.rect.width, 0f);
+            Assert.Greater(optBtn.rect.height, 0f);
+
             MathQuestion q1 = app.ActiveSession.CurrentQuestion;
             int wrongIdx = 0;
             for (int i = 0; i < q1.Options.Count; i++)
@@ -50,11 +58,9 @@ namespace CerdasHitung.Tests.PlayMode
             yield return new WaitForSecondsRealtime(0.2f);
             Assert.AreEqual(2, app.ActiveSession.Lives);
 
-            // Wait for advance to Question 2
             yield return new WaitForSecondsRealtime(1.1f);
             Assert.AreEqual(2, app.ActiveSession.CurrentQuestionIndex);
 
-            // Submit 1 correct answer -> triggers happy smile reaction and increments score
             MathQuestion q2 = app.ActiveSession.CurrentQuestion;
             int rightIdx = 0;
             for (int i = 0; i < q2.Options.Count; i++)
@@ -70,7 +76,6 @@ namespace CerdasHitung.Tests.PlayMode
             Assert.AreEqual(100, app.ActiveSession.Score);
             Assert.AreEqual(1, app.ActiveSession.Combo);
 
-            // Verify right companion zone stays anchored on right (~58%..100%)
             Transform rightZone = appGo.transform.Find("MainCanvas/SceneryRoot/SafeAreaRoot/GameplayPanel/RightCompanionZone");
             Assert.NotNull(rightZone);
             var rt = (RectTransform)rightZone;

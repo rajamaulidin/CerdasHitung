@@ -35,14 +35,13 @@ namespace CerdasHitung.Tests
             var service = new SaveDataService(storage);
 
             service.RecordStageResult(MathOperation.Add, DifficultyLevel.Easy, 3, 950);
-            service.RecordStageResult(MathOperation.Add, DifficultyLevel.Easy, 1, 400); // lower should not overwrite
+            service.RecordStageResult(MathOperation.Add, DifficultyLevel.Easy, 1, 400);
             service.RecordStageResult(MathOperation.Multiply, DifficultyLevel.Medium, 2, 700);
 
             Assert.AreEqual(3, service.GetBestStars(MathOperation.Add, DifficultyLevel.Easy));
             Assert.AreEqual(950, service.GetBestScore(MathOperation.Add, DifficultyLevel.Easy));
             Assert.AreEqual(5, service.GetTotalStars());
 
-            // Reload from persisted JSON
             var reloaded = new SaveDataService(storage);
             Assert.AreEqual(5, reloaded.GetTotalStars());
         }

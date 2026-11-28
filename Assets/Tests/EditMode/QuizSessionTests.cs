@@ -41,24 +41,20 @@ namespace CerdasHitung.Tests
             var session = new QuizSession(MathOperation.Add, DifficultyLevel.Easy, false, new StubQuestionGenerator(), 10, 3, 20f);
             session.Start();
 
-            // 1. Wrong answer
             var r1 = session.SubmitAnswer(8);
             Assert.IsTrue(r1.WasProcessed);
             Assert.IsFalse(r1.IsCorrect);
             Assert.AreEqual(2, session.Lives);
-            // Double submit on locked question is ignored
             var rDup = session.SubmitAnswer(10);
             Assert.IsFalse(rDup.WasProcessed);
             session.AdvanceOrFinish();
 
-            // 2. Timeout
             var r2 = session.Tick(20.5f);
             Assert.IsTrue(r2.WasProcessed);
             Assert.IsTrue(r2.TimedOut);
             Assert.AreEqual(1, session.Lives);
             session.AdvanceOrFinish();
 
-            // 3. Final wrong answer -> Lost
             session.SubmitAnswer(12);
             session.AdvanceOrFinish();
             Assert.AreEqual(QuizState.Lost, session.State);
@@ -83,7 +79,7 @@ namespace CerdasHitung.Tests
         {
             var s2 = new QuizSession(MathOperation.Add, DifficultyLevel.Easy, false, new StubQuestionGenerator(), 2, 3, 20f);
             s2.Start();
-            s2.SubmitAnswer(8); s2.AdvanceOrFinish(); // 2 lives left
+            s2.SubmitAnswer(8); s2.AdvanceOrFinish();
             s2.SubmitAnswer(10); s2.AdvanceOrFinish();
             Assert.AreEqual(QuizState.Won, s2.State);
             Assert.AreEqual(2, s2.CalculateStars());
@@ -91,7 +87,7 @@ namespace CerdasHitung.Tests
             var s1 = new QuizSession(MathOperation.Add, DifficultyLevel.Easy, false, new StubQuestionGenerator(), 3, 3, 20f);
             s1.Start();
             s1.SubmitAnswer(8); s1.AdvanceOrFinish();
-            s1.SubmitAnswer(8); s1.AdvanceOrFinish(); // 1 life left
+            s1.SubmitAnswer(8); s1.AdvanceOrFinish();
             s1.SubmitAnswer(10); s1.AdvanceOrFinish();
             Assert.AreEqual(QuizState.Won, s1.State);
             Assert.AreEqual(1, s1.CalculateStars());
