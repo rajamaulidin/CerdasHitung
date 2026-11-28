@@ -3,6 +3,7 @@ using CerdasHitung.Core;
 using CerdasHitung.Quiz;
 using CerdasHitung.UI;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -16,6 +17,21 @@ namespace CerdasHitung.Tests.PlayMode
             var appGo = new GameObject("TestApp", typeof(CerdasHitungApp));
             CerdasHitungApp app = appGo.GetComponent<CerdasHitungApp>();
             yield return null;
+
+            Assert.NotNull(TMP_Settings.instance, "TMP_Settings.instance must be present in Resources.");
+            Assert.NotNull(TMP_Settings.defaultFontAsset, "TMP_Settings.defaultFontAsset must be assigned.");
+            Assert.AreEqual(1f, TMP_Settings.defaultFontAsset.faceInfo.scale, 0.001f);
+            Assert.NotNull(TMP_Settings.defaultFontAsset.atlasTextures);
+            Assert.Greater(TMP_Settings.defaultFontAsset.atlasTextures.Length, 0);
+
+            TextMeshProUGUI[] allTexts = appGo.GetComponentsInChildren<TextMeshProUGUI>(true);
+            Assert.Greater(allTexts.Length, 10, "UI should construct all TextMeshProUGUI labels.");
+            foreach (TextMeshProUGUI tmp in allTexts)
+            {
+                Assert.NotNull(tmp.font, $"TextMeshProUGUI '{tmp.name}' must resolve a non-null font.");
+                Assert.NotNull(tmp.fontSharedMaterial, $"TextMeshProUGUI '{tmp.name}' must resolve a non-null shared material.");
+                Assert.IsFalse(tmp.enableAutoSizing, $"TextMeshProUGUI '{tmp.name}' should avoid runtime auto-sizing.");
+            }
 
             Assert.AreEqual(AppScreen.MainMenu, app.CurrentScreen);
             Assert.NotNull(AudioManager.Instance);

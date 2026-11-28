@@ -36,11 +36,66 @@ namespace CerdasHitung.Editor
 
         private static void EnsureTmpEssentials()
         {
-            if (!File.Exists("Assets/TextMesh Pro/Resources/TMP Settings.asset"))
+            const string settingsPath = "Assets/TextMesh Pro/Resources/TMP Settings.asset";
+            if (!File.Exists(settingsPath))
             {
-                TMP_PackageResourceImporter.ImportResources(true, false, false);
-                AssetDatabase.Refresh();
+                string importedFromPackage = FindTmpEssentialsPackagePath();
+                if (!string.IsNullOrEmpty(importedFromPackage))
+                {
+                    Debug.Log($"[ProjectBootstrapTool] Importing TMP Essential Resources synchronously from {importedFromPackage}");
+                    AssetDatabase.ImportPackage(importedFromPackage, false);
+                    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                }
+                else
+                {
+                    Debug.LogWarning("[ProjectBootstrapTool] PackageCache TMP Essential Resources.unitypackage not found, falling back to TMP_PackageResourceImporter.");
+                    TMP_PackageResourceImporter.ImportResources(true, false, false);
+                    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                }
             }
+
+            if (!File.Exists(settingsPath))
+            {
+                throw new FileNotFoundException("TMP Settings.asset was not created after importing TMP Essential Resources.", settingsPath);
+            }
+
+            TMP_Settings settings = AssetDatabase.LoadAssetAtPath<TMP_Settings>(settingsPath);
+            TMP_FontAsset defaultFont = settings != null ? TMP_Settings.defaultFontAsset : null;
+            if (settings == null || defaultFont == null)
+            {
+                throw new InvalidOperationException("TMP_Settings or TMP_Settings.defaultFontAsset is null after importing TMP Essential Resources.");
+            }
+
+            // Ensure Font Asset scale is normalized cleanly for crisp SDF rendering.
+            var faceInfo = defaultFont.faceInfo;
+            if (!Mathf.Approximately(faceInfo.scale, 1f))
+            {
+                faceInfo.scale = 1f;
+                defaultFont.faceInfo = faceInfo;
+                EditorUtility.SetDirty(defaultFont);
+            }
+
+            Debug.Log($"[ProjectBootstrapTool] TMP Ready | DefaultFont={defaultFont.name} | Mode={defaultFont.atlasPopulationMode} | Scale={defaultFont.faceInfo.scale} | Atlas={defaultFont.atlasWidth}x{defaultFont.atlasHeight} | Textures={defaultFont.atlasTextures?.Length ?? 0}");
+        }
+
+        private static string FindTmpEssentialsPackagePath()
+        {
+            const string packageCacheRoot = "Library/PackageCache";
+            if (!Directory.Exists(packageCacheRoot))
+            {
+                return null;
+            }
+
+            foreach (string dir in Directory.GetDirectories(packageCacheRoot, "com.unity.ugui@*"))
+            {
+                string candidate = Path.Combine(dir, "Package Resources", "TMP Essential Resources.unitypackage");
+                if (File.Exists(candidate))
+                {
+                    return Path.GetFullPath(candidate);
+                }
+            }
+
+            return null;
         }
 
         private static void ConfigureCrossPlatformSettings()
