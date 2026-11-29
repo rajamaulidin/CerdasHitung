@@ -142,9 +142,9 @@ namespace CerdasHitung.UI
 
         private static readonly string[] DiffLabels =
         {
-            "★ Mudah (1-10)",
-            "★★ Sedang (Puluhan)",
-            "★★★ Sulit (Tantangan)"
+            "Mudah (1-10)",
+            "Sedang (Puluhan)",
+            "Sulit (Tantangan)"
         };
 
         private void Awake()
@@ -311,7 +311,7 @@ namespace CerdasHitung.UI
                 _feedbackToast.gameObject.SetActive(true);
                 _feedbackToastBg.color = NaturePalette.CorrectGreen;
                 _feedbackToastLip.color = NaturePalette.OpMulDark;
-                _feedbackText.text = "★ Hebat! Jawaban kamu benar!";
+                _feedbackText.text = "Hebat! Jawaban kamu benar!";
                 _feedbackText.color = NaturePalette.White;
                 StartCoroutine(Ease.PunchScale(_feedbackToast, Vector3.one, 1.06f, 0.24f));
 
@@ -480,7 +480,7 @@ namespace CerdasHitung.UI
                 int opStars = sEasy + sMed + sHard;
                 _opStarsText[i].text = $"Bintang {opStars}/9";
 
-                _opTagTexts[i].text = active ? "★ DIPILIH ★" : "LATIHAN";
+                _opTagTexts[i].text = active ? "DIPILIH" : "LATIHAN";
                 _opTagTexts[i].color = active ? NaturePalette.InkDark : NaturePalette.White;
                 _opTagBgs[i].color = active ? NaturePalette.GoldStar : new Color(1f, 1f, 1f, 0.22f);
 
@@ -574,7 +574,7 @@ namespace CerdasHitung.UI
             _comboBadgeObj.SetActive(showCombo);
             if (showCombo)
             {
-                _comboBadgeText.text = $"★ Combo x{_session.Combo}!";
+                _comboBadgeText.text = $"Combo x{_session.Combo}!";
             }
 
             UpdateTimerHud();
@@ -933,7 +933,17 @@ namespace CerdasHitung.UI
             RectTransform ribbon = UiFactory.CreatePanel("HeroRibbon", _menuPanel, NaturePalette.White, rainbow);
             ribbon.anchoredPosition = new Vector2(0f, 236f);
             ribbon.sizeDelta = new Vector2(540f, 50f);
-            TextMeshProUGUI ribTxt = UiFactory.CreateText("RibbonTxt", ribbon, "★ KUIS MATEMATIKA INTERAKTIF • SD ★", 23f, NaturePalette.White);
+            RectTransform ribStarL = UiFactory.CreatePanel("StarL", ribbon, NaturePalette.GoldStar, star);
+            ribStarL.anchorMin = new Vector2(0f, 0.5f);
+            ribStarL.anchorMax = new Vector2(0f, 0.5f);
+            ribStarL.anchoredPosition = new Vector2(28f, 0f);
+            ribStarL.sizeDelta = new Vector2(24f, 24f);
+            RectTransform ribStarR = UiFactory.CreatePanel("StarR", ribbon, NaturePalette.GoldStar, star);
+            ribStarR.anchorMin = new Vector2(1f, 0.5f);
+            ribStarR.anchorMax = new Vector2(1f, 0.5f);
+            ribStarR.anchoredPosition = new Vector2(-28f, 0f);
+            ribStarR.sizeDelta = new Vector2(24f, 24f);
+            TextMeshProUGUI ribTxt = UiFactory.CreateText("RibbonTxt", ribbon, "KUIS MATEMATIKA INTERAKTIF • SD", 23f, NaturePalette.White);
             ribTxt.rectTransform.anchorMin = Vector2.zero;
             ribTxt.rectTransform.anchorMax = Vector2.one;
 
@@ -1079,12 +1089,22 @@ namespace CerdasHitung.UI
         {
             _selectPanel = UiFactory.CreateStretchPanel("SelectQuizPanel", _safeRoot, Color.clear);
 
-            UnityEngine.UI.Button backBtn = UiFactory.CreateRoundedButton("BackBtn", _selectPanel, "← Kembali", NaturePalette.White, NaturePalette.OpAddDark, NaturePalette.OpAdd, 26f, new Vector2(225f, 68f), out _, out _);
+            Sprite triLeft = ProceduralSpriteFactory.GetTrianglePointer(40, 36, false);
+            UnityEngine.UI.Button backBtn = UiFactory.CreateRoundedButton("BackBtn", _selectPanel, "Kembali", NaturePalette.White, NaturePalette.OpAddDark, NaturePalette.OpAdd, 26f, new Vector2(230f, 68f), out TextMeshProUGUI backLbl, out _);
             var bRt = (RectTransform)backBtn.transform;
             bRt.anchorMin = new Vector2(0f, 1f);
             bRt.anchorMax = new Vector2(0f, 1f);
             bRt.pivot = new Vector2(0f, 1f);
             bRt.anchoredPosition = new Vector2(44f, -32f);
+            backLbl.rectTransform.offsetMin = new Vector2(48f, 6f);
+            RectTransform backIconBg = UiFactory.CreatePanel("BackIconBg", backBtn.transform, NaturePalette.OpAdd, circle);
+            backIconBg.anchorMin = new Vector2(0f, 0.5f);
+            backIconBg.anchorMax = new Vector2(0f, 0.5f);
+            backIconBg.anchoredPosition = new Vector2(34f, 0f);
+            backIconBg.sizeDelta = new Vector2(38f, 38f);
+            RectTransform backTri = UiFactory.CreatePanel("Tri", backIconBg, NaturePalette.White, triLeft);
+            backTri.sizeDelta = new Vector2(18f, 18f);
+            backTri.anchoredPosition = new Vector2(-1f, 0f);
             backBtn.onClick.AddListener(BackToMainMenu);
 
             // Header Pill with 3D Lip + Rainbow Bottom Strip + Decorative Stars
@@ -1108,7 +1128,19 @@ namespace CerdasHitung.UI
             headerRainbow.offsetMin = Vector2.zero;
             headerRainbow.offsetMax = Vector2.zero;
 
-            var hTxt = UiFactory.CreateText("Txt", headerPill, "★ PILIH LATIHAN HITUNG! ★", 30f, NaturePalette.InkDark);
+            RectTransform hdrStarL = UiFactory.CreatePanel("StarL", headerPill, NaturePalette.GoldStar, star);
+            hdrStarL.anchorMin = new Vector2(0f, 0.55f);
+            hdrStarL.anchorMax = new Vector2(0f, 0.55f);
+            hdrStarL.anchoredPosition = new Vector2(38f, 0f);
+            hdrStarL.sizeDelta = new Vector2(28f, 28f);
+
+            RectTransform hdrStarR = UiFactory.CreatePanel("StarR", headerPill, NaturePalette.GoldStar, star);
+            hdrStarR.anchorMin = new Vector2(1f, 0.55f);
+            hdrStarR.anchorMax = new Vector2(1f, 0.55f);
+            hdrStarR.anchoredPosition = new Vector2(-38f, 0f);
+            hdrStarR.sizeDelta = new Vector2(28f, 28f);
+
+            var hTxt = UiFactory.CreateText("Txt", headerPill, "PILIH LATIHAN HITUNG!", 30f, NaturePalette.InkDark);
             hTxt.rectTransform.anchorMin = Vector2.zero;
             hTxt.rectTransform.anchorMax = Vector2.one;
             hTxt.rectTransform.offsetMin = new Vector2(0f, 6f);
@@ -1513,11 +1545,17 @@ namespace CerdasHitung.UI
 
             RectTransform comboPill = UiFactory.CreatePanel("ComboBadge", statusRow, NaturePalette.MediumAmber, rounded);
             LayoutElement comboLe = comboPill.gameObject.AddComponent<LayoutElement>();
-            comboLe.minWidth = 185f;
-            comboLe.preferredWidth = 210f;
-            _comboBadgeText = UiFactory.CreateText("Txt", comboPill, "★ Combo x2!", 25f, NaturePalette.White);
+            comboLe.minWidth = 195f;
+            comboLe.preferredWidth = 220f;
+            RectTransform comboStar = UiFactory.CreatePanel("ComboStar", comboPill, NaturePalette.White, star);
+            comboStar.anchorMin = new Vector2(0f, 0.5f);
+            comboStar.anchorMax = new Vector2(0f, 0.5f);
+            comboStar.anchoredPosition = new Vector2(28f, 0f);
+            comboStar.sizeDelta = new Vector2(26f, 26f);
+            _comboBadgeText = UiFactory.CreateText("Txt", comboPill, "Combo x2!", 25f, NaturePalette.White);
             _comboBadgeText.rectTransform.anchorMin = Vector2.zero;
             _comboBadgeText.rectTransform.anchorMax = Vector2.one;
+            _comboBadgeText.rectTransform.offsetMin = new Vector2(44f, 0f);
             _comboBadgeObj = comboPill.gameObject;
             _comboBadgeObj.SetActive(false);
 
