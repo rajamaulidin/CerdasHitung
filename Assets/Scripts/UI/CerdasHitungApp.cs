@@ -1556,6 +1556,7 @@ namespace CerdasHitung.UI
             _comboBadgeText.rectTransform.anchorMin = Vector2.zero;
             _comboBadgeText.rectTransform.anchorMax = Vector2.one;
             _comboBadgeText.rectTransform.offsetMin = new Vector2(44f, 0f);
+            _comboBadgeText.rectTransform.offsetMax = new Vector2(-12f, 0f);
             _comboBadgeObj = comboPill.gameObject;
             _comboBadgeObj.SetActive(false);
 
