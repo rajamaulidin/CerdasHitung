@@ -36,6 +36,11 @@ namespace CerdasHitung.Tests.PlayMode
             Assert.AreEqual(AppScreen.MainMenu, app.CurrentScreen);
             Assert.NotNull(AudioManager.Instance);
             Assert.Greater(AudioManager.Instance.BgmVolume, 0f);
+            Assert.NotNull(appGo.transform.Find("MainCanvas/SceneryRoot/RainbowArch"));
+            Assert.NotNull(appGo.transform.Find("MainCanvas/SceneryRoot/SmilingSun"));
+            Assert.NotNull(appGo.transform.Find("MainCanvas/SceneryRoot/Cloud_0"));
+            Assert.NotNull(appGo.transform.Find("MainCanvas/SceneryRoot/SafeAreaRoot/MainMenuPanel/MenuTreeMascot"));
+            Assert.NotNull(appGo.transform.Find("MainCanvas/SceneryRoot/SafeAreaRoot/MainMenuPanel/MenuVolcanoMascot"));
 
             app.OpenSelectQuiz();
             yield return new WaitForSecondsRealtime(0.4f);
@@ -46,6 +51,10 @@ namespace CerdasHitung.Tests.PlayMode
             Assert.NotNull(opCard);
             Assert.Greater(opCard.rect.width, 0f);
             Assert.Greater(opCard.rect.height, 0f);
+            Assert.NotNull(opCard.Find("TopTag"));
+            Assert.NotNull(opCard.Find("MedallionRing"));
+            Assert.NotNull(opCard.Find("ExamplePill"));
+            Assert.NotNull(opCard.Find("StarFooter"));
 
             app.StartNewQuiz();
             yield return new WaitForSecondsRealtime(0.4f);

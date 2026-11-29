@@ -99,6 +99,19 @@ namespace CerdasHitung.UI
             faceRt.offsetMin = Vector2.zero;
             faceRt.offsetMax = Vector2.zero;
 
+            var glossGo = new GameObject("TopGloss", typeof(RectTransform), typeof(Image));
+            glossGo.transform.SetParent(faceGo.transform, false);
+            var glossImg = glossGo.GetComponent<Image>();
+            glossImg.sprite = rounded;
+            glossImg.type = Image.Type.Sliced;
+            glossImg.color = new Color(1f, 1f, 1f, 0.16f);
+            glossImg.raycastTarget = false;
+            var glossRt = (RectTransform)glossGo.transform;
+            glossRt.anchorMin = new Vector2(0.03f, 0.56f);
+            glossRt.anchorMax = new Vector2(0.97f, 0.93f);
+            glossRt.offsetMin = Vector2.zero;
+            glossRt.offsetMax = Vector2.zero;
+
             var hitImg = root.GetComponent<Image>();
             hitImg.color = new Color(1f, 1f, 1f, 0.001f);
             hitImg.raycastTarget = true;
